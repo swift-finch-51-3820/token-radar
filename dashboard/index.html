@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Radar — pre-token protocols ranked by implied value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="pulse" aria-hidden="true"></span><h1>TOKEN RADAR</h1></div>
+  <p class="tagline">Every pre-token protocol in the snapshot, ranked by what its token would be worth — and how to farm it.</p>
+  <div class="stats" id="stats"></div>
+</header>
+
+<section class="method" id="method">
+  <h2>How the radar values a protocol</h2>
+  <p><strong>Implied value = TVL &times; anchor &times; growth &times; maturity.</strong>
+  The <strong>anchor</strong> is the median market-cap / TVL of the tokenized protocols in the same category
+  (at least 3 of them), or the global median where a category has too few — so a lending protocol is
+  worth a different multiple of its TVL than a DEX or an RWA protocol, and the snapshot itself says
+  what those multiples are. <strong>Growth</strong> is the 7-day TVL change, clamped to &minus;60&hellip;+120%,
+  weighted 0.6. <strong>Maturity</strong> rises with how long the protocol has run with no token, up to 4 years.
+  No name is ever special-cased: the same formula scores every row.</p>
+  <p class="note">A protocol is listed here when the snapshot records no token for it. That is the
+  record's word, not a guarantee — a protocol on the board may still hold a token its record
+  does not carry. Wrapped, staked and bridged products of tokens that already trade, exchanges
+  and versioned pools are kept off the board, as the watchlist rule keeps them off.</p>
+</section>
+
+<nav class="tabs" id="tabs">
+  <button type="button" class="tab active" data-view="board">Board</button>
+  <button type="button" class="tab" data-view="live">Live tokens</button>
+  <button type="button" class="tab" data-view="method">Method</button>
+</nav>
+
+<section class="controls" id="controls">
+  <label>Search <input type="search" id="q" placeholder="name or slug…" autocomplete="off"></label>
+  <label>Category <select id="cat"><option value="">All categories</option></select></label>
+  <label>Chain <select id="chain"><option value="">All chains</option></select></label>
+  <label class="check"><input type="checkbox" id="watch"> Watchlist only</label>
+  <label>Sort <select id="sort">
+    <option value="rank">Rank</option>
+    <option value="implied">Implied value</option>
+    <option value="tvl">TVL</option>
+    <option value="growth">7-day change</option>
+    <option value="age">Age without token</option>
+    <option value="score">Radar score</option>
+  </select></label>
+  <span class="count" id="count"></span>
+</section>
+
+<main id="main">
+  <div id="boardView">
+    <table class="board" id="board">
+      <thead><tr>
+        <th class="num">Rank</th><th>Protocol</th><th>Category</th><th>Chains</th>
+        <th class="num">TVL</th><th class="num">7d</th><th class="num">Age</th>
+        <th class="num">Score</th><th class="num">Implied value</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="hint">Click a row for its detail view and farm plan.</p>
+  </div>
+
+  <div id="detailView" hidden>
+    <button type="button" class="back" id="backBtn">&larr; Back to the board</button>
+    <article class="detail" id="detail"></article>
+  </div>
+
+  <div id="liveView" hidden>
+    <p class="liveNote">These protocols already trade. The board shows the market's own value for them —
+    they are never ranked against the pre-token board.</p>
+    <table class="board" id="liveTable">
+      <thead><tr>
+        <th class="num">#</th><th>Protocol</th><th>Category</th><th>Chains</th>
+        <th class="num">TVL</th><th class="num">Market cap</th><th class="num">7d</th>
+      </tr></thead>
+      <tbody id="liveRows"></tbody>
+    </table>
+  </div>
+
+  <div id="methodView" hidden>
+    <article class="detail methodFull">
+      <h2>The model, in full</h2>
+      <p><strong>Anchor.</strong> For each category with at least 3 tokenized protocols, the anchor is the
+      median of their market-cap / TVL ratios. Categories with fewer fall back to the global median
+      across all tokenized protocols. Anchors are clamped to 0.02&hellip;2.5 so one outlier category
+      cannot set the board.</p>
+      <p><strong>Growth.</strong> The 7-day TVL change, clamped to &minus;60&hellip;+120%, enters as
+      1 + growth &times; 0.6. A protocol shrinking fast is worth less; a protocol growing fast is worth more.
+      Missing growth counts as 0%.</p>
+      <p><strong>Maturity.</strong> 0.7 + 0.3 &times; min(age, 1460 days) / 1460. A protocol that has run
+      four years with no token earns the full maturity factor; one listed a month ago earns little of
+      it. Age unknown counts as 365 days.</p>
+      <p><strong>Radar score (0&ndash;100).</strong> The same three inputs on a log scale, for a glance:
+      55 points from log<sub>10</sub>(TVL), 25 from 7-day growth, 20 from age. TVL spans four orders
+      of magnitude, so a linear scale would let the largest protocols swallow the board.</p>
+      <p><strong>Eligibility.</strong> A protocol is ranked when the snapshot records no token for it
+      (no market cap, no CoinGecko id, no symbol) and it is not an exchange, a wrapped / staked /
+      bridged product, or a versioned pool. All 40 watchlist protocols are in the board; the rest are
+      the early finds below the watchlist floor.</p>
+      <p><strong>Farm plans.</strong> Every row carries seven steps, written from the protocol's own
+      record — its category, its chains, its TVL and its age — with what each step costs and how
+      long it takes. Never pay to claim; claim only from the link the protocol itself publishes.</p>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <p>Token Radar &middot; snapshot as of <span id="asof"></span> &middot; model radar-2-anchor &middot;
+  data: DefiLlama public API, sealed snapshot &middot; implied values are this radar's own claim, never a prediction of a launch.</p>
+</footer>
+
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
